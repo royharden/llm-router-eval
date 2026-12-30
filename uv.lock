@@ -1,5 +1,5 @@
 version = 1
-revision = 3
+revision = 5
 requires-python = "==3.12.*"
 
 [[package]]
@@ -205,6 +205,7 @@ version = "0.0.1"
 source = { editable = "." }
 dependencies = [
     { name = "matplotlib" },
+    { name = "numpy" },
     { name = "pydantic" },
 ]
 
@@ -223,6 +224,7 @@ dev = [
 [package.metadata]
 requires-dist = [
     { name = "matplotlib", specifier = "==3.11.2" },
+    { name = "numpy", specifier = "==2.5.4" },
     { name = "openai", marker = "extra == 'sdk'", specifier = "==3.31.0" },
     { name = "pydantic", specifier = ">=2.11,<3" },
     { name = "typesafe-sdk", marker = "extra == 'sdk'", specifier = "==0.7.5" },
