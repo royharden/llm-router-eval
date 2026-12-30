@@ -101,7 +101,66 @@ def _utc(value: str) -> datetime:
     return datetime.fromisoformat(value.replace("Z", "+00:00"))
 
 
-class Ledger:
+class _TransactionalLedger:
+    """Shared SQLite transaction and rollback boundary."""
+
+    def close(self):
+        self.connection.close()
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *_):
+        self.close()
+
+    def _checkpoint(self, _phase: str):
+        """Private no-op seam for process-exit durability tests."""
+
+    @contextmanager
+    def _transaction(self):
+        try:
+            self.connection.execute("BEGIN IMMEDIATE")
+            with localcontext() as context:
+                context.prec = 150
+                yield
+                self._checkpoint("before_commit")
+                self.connection.commit()
+                self._checkpoint("after_commit")
+        except BaseException as error:
+            if self.connection.in_transaction:
+                self.connection.rollback()
+            if isinstance(error, sqlite3.Error):
+                raise LedgerError("storage") from None
+            raise
+
+
+class ComputeLedger(_TransactionalLedger):
+    """Run-local dense MAC reservations, kept separate from monetary authority."""
+
+    def __init__(self, cap: int):
+        if type(cap) is not int or not 0 <= cap <= 2**63 - 1:
+            raise ValueError("invalid budget")
+        self.connection = sqlite3.connect(":memory:", isolation_level=None)
+        self.connection.execute("CREATE TABLE budget (cap INTEGER, spent INTEGER)")
+        self.connection.execute("INSERT INTO budget VALUES (?, 0)", (cap,))
+
+    @property
+    def spent(self):
+        return self.connection.execute("SELECT spent FROM budget").fetchone()[0]
+
+    def reserve(self, units: int) -> bool:
+        if type(units) is not int or not 1 <= units <= 2**63 - 1:
+            return False
+        with self._transaction():
+            return (
+                self.connection.execute(
+                    "UPDATE budget SET spent=spent+? WHERE cap-spent>=?", (units, units)
+                ).rowcount
+                == 1
+            )
+
+
+class Ledger(_TransactionalLedger):
     """Each method is a short IMMEDIATE transaction; Decimal arithmetic stays in Python.
 
     Registry entries are trusted-process inputs, not imported state. A real controller
@@ -149,35 +208,6 @@ class Ledger:
             self._initialize()
         except BaseException:
             self.connection.close()
-            raise
-
-    def close(self):
-        self.connection.close()
-
-    def __enter__(self):
-        return self
-
-    def __exit__(self, *_):
-        self.close()
-
-    def _checkpoint(self, _phase: str):
-        """Private no-op seam for process-exit durability tests."""
-
-    @contextmanager
-    def _transaction(self):
-        try:
-            self.connection.execute("BEGIN IMMEDIATE")
-            with localcontext() as context:
-                context.prec = 150
-                yield
-                self._checkpoint("before_commit")
-                self.connection.commit()
-                self._checkpoint("after_commit")
-        except BaseException as error:
-            if self.connection.in_transaction:
-                self.connection.rollback()
-            if isinstance(error, sqlite3.Error):
-                raise LedgerError("storage") from None
             raise
 
     def _initialize(self):

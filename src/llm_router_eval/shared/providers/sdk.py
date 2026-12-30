@@ -298,8 +298,7 @@ def _owned_worker(data, *, timeout_s):
                 # Observe completion without reaping the owned session leader. Its PID
                 # cannot be reused before group termination, including normal return.
                 while (
-                    os.waitid(os.P_PID, process.pid, os.WEXITED | os.WNOWAIT | os.WNOHANG)
-                    is None
+                    os.waitid(os.P_PID, process.pid, os.WEXITED | os.WNOWAIT | os.WNOHANG) is None
                 ):
                     if time.monotonic() - start >= timeout_s:
                         timed_out = True

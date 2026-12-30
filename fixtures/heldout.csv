@@ -1,0 +1,24 @@
+easy,billing,refund or credit please
+easy,billing,credit for reimbursement
+easy,billing,reimbursement via refund
+easy,shipping,track and locate
+easy,shipping,locate delivery please
+easy,shipping,delivery track request
+easy,access,unlock and reset
+easy,access,reset my login
+easy,access,login unlock please
+easy,cancel,cancel and stop
+easy,cancel,stop and terminate
+easy,cancel,terminate or cancel
+hard,access,refund instead unlock please
+hard,billing,locate instead credit please
+hard,shipping,login instead delivery please
+hard,cancel,unlock instead cancel today
+hard,billing,stop instead credit today
+hard,access,locate instead reset today
+hard,cancel,reimbursement instead terminate today
+hard,shipping,cancel instead track today
+hard,cancel,please refund instead cancel
+hard,access,please terminate instead login
+hard,shipping,please reimbursement instead delivery
+hard,billing,please reset instead credit
